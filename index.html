@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="SoundVault — Your personal music streaming app">
+  <meta name="theme-color" content="#08080f">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>SoundVault</title>
+
+  <!-- Styles -->
+  <link rel="stylesheet" href="styles.css">
+
+  <!-- Supabase CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+  <!-- Config (user fills this in) -->
+  <script src="config.js"></script>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════
+     AUTH SCREEN
+     ═══════════════════════════════════════════════════════════ -->
+<div id="auth-screen">
+  <div class="auth-card">
+
+    <!-- Logo -->
+    <div class="auth-logo">
+      <div class="auth-logo-icon">
+        <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9 18V5l12-2v13M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="auth-logo-text">SoundVault</div>
+        <div class="auth-logo-tagline">Your music, everywhere</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="login-tab">Sign In</button>
+      <button class="auth-tab" id="register-tab">Create Account</button>
+    </div>
+
+    <!-- Login Form -->
+    <form class="auth-form" id="login-form">
+      <div class="form-group">
+        <label class="form-label" for="login-email">Email</label>
+        <input class="form-input" id="login-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="login-password">Password</label>
+        <input class="form-input" id="login-password" type="password" placeholder="••••••••" autocomplete="current-password" required>
+      </div>
+      <div class="auth-error" id="login-error"></div>
+      <button class="btn-primary" id="login-btn" type="submit">
+        <div class="btn-spinner"></div>
+        <span class="btn-text">Sign In</span>
+      </button>
+    </form>
+
+    <!-- Register Form -->
+    <form class="auth-form hidden" id="register-form">
+      <div class="form-group">
+        <label class="form-label" for="register-email">Email</label>
+        <input class="form-input" id="register-email" type="email" placeholder="you@example.com" autocomplete="email" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="register-password">Password</label>
+        <input class="form-input" id="register-password" type="password" placeholder="Min. 6 characters" autocomplete="new-password" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="register-password2">Confirm Password</label>
+        <input class="form-input" id="register-password2" type="password" placeholder="Repeat password" autocomplete="new-password" required>
+      </div>
+      <div class="auth-error" id="register-error"></div>
+      <button class="btn-primary" id="register-btn" type="submit">
+        <div class="btn-spinner"></div>
+        <span class="btn-text">Create Account</span>
+      </button>
+    </form>
+
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════
+     MAIN APP
+     ═══════════════════════════════════════════════════════════ -->
+<div id="app-screen" class="hidden">
+
+  <!-- ─── Sidebar ──────────────────────────────────── -->
+  <aside class="sidebar">
+
+    <!-- Logo -->
+    <div class="sidebar-logo">
+      <div class="sidebar-logo-icon">
+        <svg viewBox="0 0 24 24" fill="white" xmlns="http://www.w3.org/2000/svg">
+          <path d="M9 18V5l12-2v13M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 19a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/>
+        </svg>
+      </div>
+      <span class="sidebar-logo-name">SoundVault</span>
+    </div>
+
+    <!-- Nav -->
+    <nav class="sidebar-nav">
+      <div class="nav-label">Menu</div>
+
+      <button class="nav-btn active" id="nav-library">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+          <polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        Library
+        <span class="nav-btn-count" id="song-count">0 songs</span>
+      </button>
+
+      <button class="nav-btn" id="nav-upload">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="17 8 12 3 7 8"/>
+          <line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        Upload Song
+      </button>
+
+      <div class="nav-label" style="margin-top:16px;">Keyboard Shortcuts</div>
+      <div style="padding:4px 12px;font-size:12px;color:var(--text-muted);line-height:2;font-family:var(--font-mono);">
+        <div><kbd style="background:var(--surface-3);padding:1px 6px;border-radius:4px;font-size:10px;">Space</kbd> Play/Pause</div>
+        <div><kbd style="background:var(--surface-3);padding:1px 6px;border-radius:4px;font-size:10px;">Alt+→</kbd> Next</div>
+        <div><kbd style="background:var(--surface-3);padding:1px 6px;border-radius:4px;font-size:10px;">Alt+←</kbd> Prev</div>
+        <div><kbd style="background:var(--surface-3);padding:1px 6px;border-radius:4px;font-size:10px;">↑↓</kbd> Volume</div>
+      </div>
+    </nav>
+
+    <!-- User -->
+    <div class="sidebar-user">
+      <div class="user-avatar" id="user-avatar">?</div>
+      <div class="user-email" id="user-email">Loading…</div>
+      <button class="btn-logout" id="btn-logout" title="Sign out">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </button>
+    </div>
+
+  </aside>
+
+
+  <!-- ─── Main Content ──────────────────────────────── -->
+  <main class="main-content">
+
+    <!-- Library View -->
+    <div class="view active" id="library-view">
+      <div class="view-header">
+        <h1 class="view-title">My Library</h1>
+        <div class="view-actions">
+          <div class="search-wrap">
+            <span class="search-icon">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+              </svg>
+            </span>
+            <input class="search-input" id="search-input" type="text" placeholder="Search songs, artists…">
+          </div>
+          <select class="sort-select" id="sort-select">
+            <option value="date_desc">Latest first</option>
+            <option value="date_asc">Oldest first</option>
+            <option value="title_asc">Title A–Z</option>
+            <option value="title_desc">Title Z–A</option>
+            <option value="artist">By artist</option>
+          </select>
+          <div class="view-toggle">
+            <button class="view-toggle-btn active" id="view-grid-btn" title="Grid view">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/>
+                <rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>
+              </svg>
+            </button>
+            <button class="view-toggle-btn" id="view-list-btn" title="List view">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/>
+                <line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/>
+                <line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick actions bar -->
+      <div style="padding:12px 28px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+        <button class="btn-ghost" id="play-all-btn" style="padding:8px 16px;font-size:13px;display:flex;align-items:center;gap:8px;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" width="14" height="14">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          Play All
+        </button>
+        <button class="btn-ghost" id="shuffle-all-btn" style="padding:8px 16px;font-size:13px;display:flex;align-items:center;gap:8px;">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="14" height="14" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+            <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+            <line x1="4" y1="4" x2="9" y2="9"/>
+          </svg>
+          Shuffle
+        </button>
+      </div>
+
+      <!-- Songs Container -->
+      <div class="library-content">
+        <div id="songs-container"></div>
+      </div>
+    </div>
+
+
+    <!-- Upload View -->
+    <div class="view" id="upload-view">
+      <div class="view-header">
+        <h1 class="view-title">Upload Song</h1>
+      </div>
+      <div class="upload-content">
+
+        <!-- Drop Zone -->
+        <div class="upload-zone" id="upload-zone">
+          <input type="file" id="audio-file-input" accept=".mp3,.wav,.flac,.aac,.ogg,.m4a,.opus,audio/*" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+          <div class="upload-zone-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <div class="upload-zone-title">Drop your music here</div>
+          <div class="upload-zone-sub">or <span>browse files</span> to upload</div>
+          <div class="upload-formats">
+            <span class="format-badge">MP3</span>
+            <span class="format-badge">WAV</span>
+            <span class="format-badge">FLAC</span>
+            <span class="format-badge">AAC</span>
+            <span class="format-badge">OGG</span>
+            <span class="format-badge">M4A</span>
+          </div>
+        </div>
+
+        <!-- Selected File -->
+        <div class="selected-file" id="selected-file">
+          <div class="selected-file-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+            </svg>
+          </div>
+          <div style="flex:1;min-width:0;">
+            <div class="selected-file-name" id="selected-file-name">filename.mp3</div>
+            <div class="selected-file-size" id="selected-file-size">0 MB</div>
+          </div>
+          <button class="selected-file-remove" id="remove-file-btn" type="button">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </button>
+        </div>
+
+        <!-- Song Metadata Fields -->
+        <div class="upload-fields" id="upload-fields">
+
+          <div class="cover-upload-row">
+            <!-- Cover art preview / upload -->
+            <div class="cover-preview" id="cover-preview" title="Click to add cover art" style="position:relative;">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px;color:var(--text-muted);opacity:0.5;">
+                <rect x="3" y="3" width="18" height="18" rx="2"/>
+                <circle cx="8.5" cy="8.5" r="1.5"/>
+                <polyline points="21 15 16 10 5 21"/>
+              </svg>
+              <input type="file" id="cover-file-input" accept="image/jpeg,image/png,image/webp" style="position:absolute;inset:0;opacity:0;cursor:pointer;">
+            </div>
+            <div class="cover-field">
+              <div class="form-group">
+                <label class="form-label" for="song-title-input">Song Title *</label>
+                <input class="form-input" id="song-title-input" type="text" placeholder="Enter song title" autocomplete="off" required>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="song-artist-input">Artist</label>
+            <input class="form-input" id="song-artist-input" type="text" placeholder="Artist name (optional)" autocomplete="off">
+          </div>
+
+          <!-- Upload Progress -->
+          <div class="upload-progress-wrap" id="upload-progress-wrap">
+            <div class="upload-progress-label">
+              <span>Uploading…</span>
+              <span id="progress-pct">0%</span>
+            </div>
+            <div class="progress-bar-track">
+              <div class="progress-bar-fill" id="progress-bar-fill"></div>
+            </div>
+          </div>
+
+          <button class="btn-primary" id="upload-btn" type="button" style="margin-top:8px;">
+            <div class="btn-spinner"></div>
+            <span class="btn-text">Upload Song</span>
+          </button>
+
+        </div>
+
+      </div>
+    </div>
+
+  </main>
+
+
+  <!-- ─── Mobile Bottom Nav ─────────────────────────── -->
+  <nav class="mobile-nav">
+    <button class="mobile-nav-btn active" id="mobile-nav-library">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+        <polyline points="9 22 9 12 15 12 15 22"/>
+      </svg>
+      Library
+    </button>
+    <button class="mobile-nav-btn" id="mobile-nav-upload">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+        <polyline points="17 8 12 3 7 8"/>
+        <line x1="12" y1="3" x2="12" y2="15"/>
+      </svg>
+      Upload
+    </button>
+    <button class="mobile-nav-btn" id="mobile-nav-logout">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+        <polyline points="16 17 21 12 16 7"/>
+        <line x1="21" y1="12" x2="9" y2="12"/>
+      </svg>
+      Logout
+    </button>
+  </nav>
+
+
+  <!-- ─── Player Bar ────────────────────────────────── -->
+  <div class="player-bar">
+
+    <!-- Song Info -->
+    <div class="player-song">
+      <div class="player-cover" id="player-cover-img">
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="width:22px;height:22px;color:var(--text-muted);opacity:0.4;">
+          <path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+        </svg>
+      </div>
+      <div class="player-song-info">
+        <div class="player-song-title" id="player-song-title">No song playing</div>
+        <div class="player-song-artist" id="player-song-artist"></div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="player-controls">
+      <div class="player-buttons">
+        <!-- Shuffle -->
+        <button class="ctrl-btn" id="btn-shuffle" title="Shuffle">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+            <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+            <line x1="4" y1="4" x2="9" y2="9"/>
+          </svg>
+        </button>
+        <!-- Prev -->
+        <button class="ctrl-btn" id="btn-prev" title="Previous">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+          </svg>
+        </button>
+        <!-- Play/Pause -->
+        <button class="ctrl-btn ctrl-btn-main" id="btn-play-pause" title="Play/Pause (Space)">
+          <svg id="play-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 3 19 12 5 21 5 3"/>
+          </svg>
+          <svg id="pause-icon" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+            <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+          </svg>
+        </button>
+        <!-- Next -->
+        <button class="ctrl-btn" id="btn-next" title="Next">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor">
+            <polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/>
+          </svg>
+        </button>
+        <!-- Repeat -->
+        <button class="ctrl-btn" id="btn-repeat" title="Repeat: Off">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+            <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Progress -->
+      <div class="player-progress">
+        <span class="player-time" id="time-current">0:00</span>
+        <div class="progress-track" id="progress-track">
+          <div class="progress-track-fill" id="progress-fill"></div>
+          <div class="progress-thumb" id="progress-thumb"></div>
+        </div>
+        <span class="player-time right" id="time-total">0:00</span>
+      </div>
+    </div>
+
+    <!-- Volume (desktop only) -->
+    <div class="player-volume">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+      </svg>
+      <div class="volume-track" id="volume-track">
+        <div class="volume-fill" id="volume-fill"></div>
+      </div>
+    </div>
+
+  </div>
+
+</div><!-- /app-screen -->
+
+
+<!-- ─── Delete Confirm Modal ──────────────────────────────── -->
+<div class="modal-overlay hidden" id="delete-modal">
+  <div class="modal">
+    <div class="modal-icon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/>
+        <path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>
+      </svg>
+    </div>
+    <div class="modal-title">Delete song?</div>
+    <div class="modal-sub">
+      "<strong id="modal-song-name"></strong>" will be permanently deleted from your library and storage. This cannot be undone.
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" id="cancel-delete-btn">Cancel</button>
+      <button class="btn-danger" id="confirm-delete-btn">Delete</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- ─── Toast Container ───────────────────────────────────── -->
+<div class="toast-container" id="toast-container"></div>
+
+
+<!-- App Script -->
+<script src="app.js"></script>
+
+</body>
+</html>
